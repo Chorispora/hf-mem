@@ -305,15 +305,23 @@ All sizes in JSON are bytes; `recommended_gpu_memory` gives the suggested GPU ca
 ### Python
 
 ```python
-from hf_mem import run
+from hf_mem import Listing, run
 
-result = run("Qwen/Qwen3-8B", max_model_len=32768)
-print(result.recommended_gpu_memory)
-print(result.total, result.weights.bytes, result.kv_cache.bytes, result.overhead.bytes)
-print(result.to_dict())
+model = "Qwen/Qwen3-8B"
+result = run(model, max_model_len=32768, gpu_memory="24")
+if isinstance(result, Listing):
+    for variant in result.files:
+        print(variant.file, variant.total)
+else:
+    print(result.total, result.weights.bytes, result.recommended_gpu_memory)
+    if result.fit is not None:
+        print("Fits:", result.fit.fits)
+    print(result.to_dict())
 ```
 
 `run` accepts the CLI options as keyword arguments. Use `await arun(...)` in async applications. Both return an `Estimate`, or a `Listing` for repositories with several GGUF or ONNX variants.
+
+For a listing, choose a file from the output and pass its name as `file=...` to `run` to check that variant's fit. For a single estimate, check `result.kv_cache` and `result.overhead` before reading their `.bytes`: either can be `None`. For example, ONNX estimates omit runtime overhead and have no `recommended_gpu_memory`.
 
 ### Extensions
 
